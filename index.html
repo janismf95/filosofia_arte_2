@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sintesi Artistica: Luce e Pensiero</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #fcfcfc;
+            --text-main: #111111;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: crosshair;
+        }
+
+        /* Sfondo Artistico */
+        #canvas-art {
+            position: absolute;
+            top: 0;
+            left: 0;
+            filter: blur(60px) saturate(1.5);
+            opacity: 0.85;
+            z-index: 1;
+        }
+
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 20%, rgba(255,255,255,0.6) 100%);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* Contenitore Testuale */
+        #thought-container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 800px;
+            padding: 60px;
+            opacity: 0;
+            transition: opacity 2.5s ease-in-out, transform 3s ease-out;
+            transform: scale(0.95);
+        }
+
+        #thought-container.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Font Classico per il Titolo */
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-weight: 400;
+            letter-spacing: 12px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            margin-bottom: 3rem;
+            color: var(--text-main);
+            opacity: 0.6;
+        }
+
+        /* Font Artistico per la Citazione */
+        blockquote {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            line-height: 1.1;
+            margin: 0;
+            font-weight: 700;
+            font-style: italic;
+            color: var(--text-main);
+            /* Effetto di leggera trasparenza per fondersi con i colori */
+            mix-blend-mode: multiply;
+        }
+
+        /* Font per l'Autore */
+        cite {
+            display: block;
+            margin-top: 40px;
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            font-style: normal;
+            font-weight: 700;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: var(--text-main);
+            opacity: 0.8;
+        }
+
+        #audio-hint {
+            position: fixed;
+            bottom: 30px;
+            font-family: 'Cinzel', serif;
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            opacity: 0.4;
+            z-index: 20;
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-art"></canvas>
+    <div class="vignette"></div>
+    <div id="audio-hint">Tocca lo schermo per risvegliare l'armonia</div>
+
+    <main id="thought-container">
+        <h1>Frammenti di Esistenza</h1>
+        <blockquote id="quote"></blockquote>
+        <cite id="author"></cite>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('canvas-art');
+        const ctx = canvas.getContext('2d');
+        const quoteEl = document.getElementById('quote');
+        const authorEl = document.getElementById('author');
+        const container = document.getElementById('thought-container');
+        const hint = document.getElementById('audio-hint');
+
+        const thoughts = [
+            { text: "La bellezza salverà il mondo.", author: "Fëdor Dostoevskij" },
+            { text: "L'arte scuote dall'anima la polvere accumulata.", author: "Pablo Picasso" },
+            { text: "Siamo fatti della materia di cui sono fatti i sogni.", author: "W. Shakespeare" },
+            { text: "La creatività richiede coraggio.", author: "Henri Matisse" },
+            { text: "Preferisco morire di passione che di noia.", author: "Vincent van Gogh" },
+            { text: "L'occhio vede ciò che la mente è preparata a capire.", author: "Henri Bergson" },
+            { text: "Ogni cosa che puoi immaginare è reale.", author: "Pablo Picasso" },
+            { text: "La pittura è una poesia muta.", author: "Plutarco" }
+        ];
+
+        let currentIndex = 0;
+        let audioCtx, oscillator, gainNode;
+
+        // --- AUDIO GENERATIVO ---
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            oscillator = audioCtx.createOscillator();
+            gainNode = audioCtx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(120, audioCtx.currentTime); 
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 2);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+            hint.style.opacity = '0';
+        }
+
+        // --- ARTE VISIVA DINAMICA ---
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let shapes = [];
+        const vibrantPalette = [
+            '#FF3E1D', '#00E5FF', '#7000FF', '#FFD600', '#FF007A', '#00FF85'
+        ];
+
+        for(let i = 0; i < 8; i++) {
+            shapes.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 400 + 200,
+                color: vibrantPalette[Math.floor(Math.random() * vibrantPalette.length)],
+                vx: (Math.random() - 0.5) * 1.2,
+                vy: (Math.random() - 0.5) * 1.2
+            });
+        }
+
+        function draw() {
+            ctx.fillStyle = 'rgba(252, 252, 252, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'multiply'; 
+
+            shapes.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fillStyle = s.color;
+                ctx.fill();
+                s.x += s.vx; s.y += s.vy;
+                if(s.x < -s.r) s.x = canvas.width + s.r;
+                if(s.x > canvas.width + s.r) s.x = -s.r;
+                if(s.y < -s.r) s.y = canvas.height + s.r;
+                if(s.y > canvas.height + s.r) s.y = -s.r;
+            });
+
+            ctx.globalCompositeOperation = 'source-over';
+            requestAnimationFrame(draw);
+        }
+
+        // --- CICLO DEL PENSIERO ---
+        function changeThought() {
+            container.classList.remove('visible');
+            
+            setTimeout(() => {
+                const current = thoughts[currentIndex];
+                quoteEl.textContent = `"${current.text}"`;
+                authorEl.textContent = current.author;
+                
+                // Cambia il tono audio in base al pensiero
+                if (audioCtx) {
+                    const freq = 100 + (Math.random() * 100);
+                    oscillator.frequency.exponentialRampToValueAtTime(freq, audioCtx.currentTime + 3);
+                }
+
+                container.classList.add('visible');
+                currentIndex = (currentIndex + 1) % thoughts.length;
+            }, 2500);
+        }
+
+        window.addEventListener('click', initAudio);
+        draw();
+        changeThought();
+        setInterval(changeThought, 9000);
+    </script>
+</body>
+</html>
